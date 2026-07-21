@@ -1,0 +1,33 @@
+# Diagnostic output can contain live tag values from whatever network this
+# tool is run against. Never commit it. (reports/ has its own .gitignore so
+# the directory itself stays tracked via reports/.gitkeep.)
+diagnostic_report*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Test / coverage artifacts
+.pytest_cache/
+.hypothesis/
+.benchmarks/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editor / OS cruft
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

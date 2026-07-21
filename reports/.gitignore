@@ -1,0 +1,7 @@
+# This directory holds diagnostic output (JSON reports containing live tag
+# values pulled from whatever PLC network the tool is run against). Nothing
+# in here should ever be committed. Keep the directory itself tracked via
+# .gitkeep so a fresh clone has somewhere to write reports.
+*
+!.gitignore
+!.gitkeep
