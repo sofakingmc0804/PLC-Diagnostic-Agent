@@ -9,11 +9,11 @@ Usage:
     python plc_diagnostic.py --ip 192.168.1.10 --monitor --ao-tag "Local:3:O.Ch0Data"
 """
 
+import argparse
+import json
 import os
 import sys
-import json
 import time
-import argparse
 from datetime import datetime
 
 try:
@@ -74,7 +74,7 @@ class PLCDiagnostic:
                 return False
         except Exception as e:
             print(f"  [FAIL] Exception: {e}")
-            self.findings["controller"]["status"] = f"exception: {str(e)}"
+            self.findings["controller"]["status"] = f"exception: {e!s}"
             return False
 
     def disconnect(self):
@@ -236,7 +236,7 @@ class PLCDiagnostic:
             except Exception as e:
                 results[tag_name] = {
                     "value": None,
-                    "status": f"exception: {str(e)}"
+                    "status": f"exception: {e!s}"
                 }
                 print(f"  {tag_name} = EXCEPTION ({e})")
 
@@ -270,7 +270,7 @@ class PLCDiagnostic:
                     ret = self.comm.Read(tag_name)
                     val = ret.Value if ret.Status == "Success" else "ERR"
                     row[tag_name] = val
-                    values.append(f"{val:>20}" if isinstance(val, (int, float)) else f"{str(val):>20s}")
+                    values.append(f"{val:>20}" if isinstance(val, (int, float)) else f"{val!s:>20s}")
                 except Exception:
                     row[tag_name] = "ERR"
                     values.append(f"{'ERR':>20s}")

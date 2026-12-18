@@ -5,7 +5,7 @@ OE2C" name-matching logic, with empty slots and a slot query that raises
 mixed in, none of which should crash the scan.
 """
 
-from helpers import fake_response, fake_module
+from helpers import fake_module, fake_response
 
 
 def test_detects_oe2c_module_by_name(diag):

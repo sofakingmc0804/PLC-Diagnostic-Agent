@@ -5,8 +5,8 @@ import sys
 from unittest.mock import MagicMock
 
 import pytest
-
 from helpers import fake_device, fake_module, fake_response, fake_tag
+
 import plc_diagnostic as pd
 
 

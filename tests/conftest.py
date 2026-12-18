@@ -5,8 +5,9 @@ from pathlib import Path
 # It isn't packaged, so put the root on sys.path to import it directly.
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import pytest
 from unittest.mock import MagicMock
+
+import pytest
 
 import plc_diagnostic as pd
 

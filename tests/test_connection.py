@@ -7,7 +7,8 @@ imported (plc_diagnostic.PLC) so no real socket is ever opened.
 
 from unittest.mock import MagicMock
 
-from helpers import fake_response, fake_device
+from helpers import fake_device, fake_response
+
 import plc_diagnostic as pd
 
 
