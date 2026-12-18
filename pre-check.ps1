@@ -1,4 +1,4 @@
-# PLC Diagnostic Agent — Network Pre-Check
+﻿# PLC Diagnostic Agent — Network Pre-Check
 # Run this before starting the diagnostic workflow
 # Usage: .\pre-check.ps1 -ControllerIP "192.168.1.10"
 
@@ -16,7 +16,8 @@ Write-Host ""
 Write-Host "[1/4] Pinging CompactLogix at $ControllerIP..." -ForegroundColor Yellow
 $ping = Test-Connection -ComputerName $ControllerIP -Count 3 -ErrorAction SilentlyContinue
 if ($ping) {
-    $avgLatency = ($ping | Measure-Object -Property Latency -Average).Average
+    $latencies = $ping | ForEach-Object { if ($null -ne $_.Latency) { $_.Latency } else { $_.ResponseTime } }
+    $avgLatency = ($latencies | Measure-Object -Average).Average
     Write-Host "  PASS — Avg latency: $([math]::Round($avgLatency, 1))ms" -ForegroundColor Green
 } else {
     Write-Host "  FAIL — No response from $ControllerIP" -ForegroundColor Red

@@ -6,9 +6,10 @@ No screen scraping needed for tag reads and module queries.
 Usage:
     python plc_diagnostic.py --ip 192.168.1.10 --scan
     python plc_diagnostic.py --ip 192.168.1.10 --diagnose
-    python plc_diagnostic.py --ip 192.168.1.10 --monitor --tag "Local:3:O.Ch0Data"
+    python plc_diagnostic.py --ip 192.168.1.10 --monitor --ao-tag "Local:3:O.Ch0Data"
 """
 
+import os
 import sys
 import json
 import time
@@ -18,8 +19,7 @@ from datetime import datetime
 try:
     from pylogix import PLC
 except ImportError:
-    print("ERROR: pylogix not installed. Run: pip install pylogix")
-    sys.exit(1)
+    PLC = None
 
 
 class PLCDiagnostic:
@@ -45,6 +45,10 @@ class PLCDiagnostic:
         print(f"\n{'='*60}")
         print(f"  CONNECTING TO {self.ip}")
         print(f"{'='*60}\n")
+        if PLC is None:
+            print("ERROR: pylogix not installed. Run: pip install pylogix")
+            self.findings["controller"]["status"] = "failed: pylogix not installed"
+            return False
         self.comm = PLC()
         self.comm.IPAddress = self.ip
         self.comm.ProcessorSlot = self.slot
@@ -116,7 +120,7 @@ class PLCDiagnostic:
                 else:
                     # Empty slot or no response - this is normal
                     pass
-            except Exception as e:
+            except Exception:
                 # Module query failed for this slot - may be empty
                 pass
 
@@ -144,7 +148,7 @@ class PLCDiagnostic:
     def get_tag_list(self):
         """Upload the full controller tag list and identify OE2C-related tags."""
         print(f"\n{'─'*60}")
-        print(f"  PHASE 2: Uploading controller tag list")
+        print("  PHASE 2: Uploading controller tag list")
         print(f"{'─'*60}\n")
 
         try:
@@ -210,7 +214,7 @@ class PLCDiagnostic:
     def read_diagnostic_tags(self, tag_names):
         """Read a list of tags and return their live values."""
         print(f"\n{'─'*60}")
-        print(f"  PHASE 3: Reading live tag values")
+        print("  PHASE 3: Reading live tag values")
         print(f"{'─'*60}\n")
 
         results = {}
@@ -248,7 +252,7 @@ class PLCDiagnostic:
         print(f"\n{'─'*60}")
         print(f"  MONITORING MODE — {duration}s at {interval}s intervals")
         print(f"  Tags: {', '.join(tag_names)}")
-        print(f"  Change HMI speed now to see response")
+        print("  Change HMI speed now to see response")
         print(f"{'─'*60}\n")
 
         header = f"{'Time':>8s} | " + " | ".join(f"{t:>20s}" for t in tag_names)
@@ -267,7 +271,7 @@ class PLCDiagnostic:
                     val = ret.Value if ret.Status == "Success" else "ERR"
                     row[tag_name] = val
                     values.append(f"{val:>20}" if isinstance(val, (int, float)) else f"{str(val):>20s}")
-                except:
+                except Exception:
                     row[tag_name] = "ERR"
                     values.append(f"{'ERR':>20s}")
 
@@ -288,7 +292,7 @@ class PLCDiagnostic:
         If tag names are provided, reads them live and interprets the values.
         """
         print(f"\n{'='*60}")
-        print(f"  DIAGNOSTIC ANALYSIS")
+        print("  DIAGNOSTIC ANALYSIS")
         print(f"{'='*60}\n")
 
         if oe2c_output_tag and hmi_speed_tag:
@@ -308,21 +312,23 @@ class PLCDiagnostic:
             self.findings["oe2c_analysis"]["ao_value"] = ao_val
 
             if hmi_val is not None and ao_val is not None:
+                ao_is_num = isinstance(ao_val, (int, float)) and not isinstance(ao_val, bool)
+                hmi_is_num = isinstance(hmi_val, (int, float)) and not isinstance(hmi_val, bool)
                 # Basic analysis
-                if isinstance(ao_val, (int, float)):
+                if ao_is_num:
                     if ao_val == 0 and hmi_val != 0:
                         diagnosis = "CASE_LOGIC_ZERO"
                         detail = ("OE2C output is 0 while HMI is commanding a nonzero speed. "
                                   "The ladder logic is not writing to this tag, or the scaling "
                                   "produces 0 for this input. Check the ladder rung in Studio 5000.")
-                    elif ao_val >= 32000 and isinstance(hmi_val, (int, float)) and hmi_val < 50:
+                    elif ao_val >= 32000 and hmi_is_num and hmi_val < 50:
                         diagnosis = "CASE_C_SCALING"
                         detail = ("OE2C output is at or near maximum while HMI commands a low "
                                   "percentage. The scaling math in ladder logic is wrong — the "
                                   "HMI value is being written as a near-full-scale raw count. "
                                   "This is the most likely cause of WEG P0018 showing 100%. "
                                   "Inspect the SCP/MUL/MOV instruction in Studio 5000.")
-                    elif ao_val >= 32000 and isinstance(hmi_val, (int, float)) and hmi_val >= 95:
+                    elif ao_val >= 32000 and hmi_is_num and hmi_val >= 95:
                         diagnosis = "CASE_CORRECT_HIGH"
                         detail = ("Both HMI and OE2C output are at or near maximum. This is "
                                   "expected behavior when HMI is commanding full speed. "
@@ -357,7 +363,10 @@ class PLCDiagnostic:
 
     def save_report(self, filepath="diagnostic_report.json"):
         """Save findings to a JSON file for review or remote support."""
-        with open(filepath, 'w') as f:
+        parent = os.path.dirname(os.path.abspath(filepath))
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        with open(filepath, 'w', encoding='utf-8') as f:
             json.dump(self.findings, f, indent=2, default=str)
         print(f"\n  [SAVED] Report written to {filepath}")
 
@@ -365,15 +374,15 @@ class PLCDiagnostic:
         """Print a formatted summary report."""
         f = self.findings
         print(f"\n{'═'*60}")
-        print(f"  PLC DIAGNOSTIC REPORT")
+        print("  PLC DIAGNOSTIC REPORT")
         print(f"  {f['timestamp']}")
         print(f"{'═'*60}")
 
-        print(f"\n  NETWORK")
+        print("\n  NETWORK")
         print(f"    Controller IP: {f['controller_ip']}")
 
         ctrl = f.get("controller", {})
-        print(f"\n  CONTROLLER")
+        print("\n  CONTROLLER")
         print(f"    Product:  {ctrl.get('product', 'unknown')}")
         print(f"    Status:   {ctrl.get('status', 'unknown')}")
         print(f"    Revision: {ctrl.get('revision', 'unknown')}")
@@ -386,20 +395,20 @@ class PLCDiagnostic:
 
         oe2c = f.get("oe2c_analysis", {})
         if oe2c:
-            print(f"\n  OE2C ANALYSIS")
+            print("\n  OE2C ANALYSIS")
             for k, v in oe2c.items():
                 print(f"    {k}: {v}")
 
         diag = f.get("diagnosis", {})
         if diag:
-            print(f"\n  DIAGNOSIS")
+            print("\n  DIAGNOSIS")
             print(f"    Case:   {diag.get('case', 'none')}")
             print(f"    Detail: {diag.get('detail', 'none')}")
 
         tags = f.get("tags", {})
         live = tags.get("live_values", {})
         if live:
-            print(f"\n  LIVE TAG VALUES")
+            print("\n  LIVE TAG VALUES")
             for tag, info in live.items():
                 print(f"    {tag} = {info['value']} ({info['status']})")
 
